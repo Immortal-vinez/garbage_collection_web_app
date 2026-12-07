@@ -137,6 +137,16 @@ class PickupHistory extends StatelessWidget {
                 final formattedDate = rawDate is Timestamp
                     ? "${rawDate.toDate().day}/${rawDate.toDate().month}/${rawDate.toDate().year}"
                     : 'N/A';
+                final status = pickup['status'] as String? ?? '';
+                final statusLabel = status.replaceAll('_', ' ');
+                final statusColor = switch (status) {
+                  'completed' => Colors.green,
+                  'scheduled' => Colors.orange,
+                  'in_progress' => Colors.blue,
+                  'missed' => Colors.red,
+                  'cancelled' => Colors.grey,
+                  _ => Colors.grey,
+                };
 
                 return DataRow(
                   cells: [
@@ -144,13 +154,9 @@ class PickupHistory extends StatelessWidget {
                     DataCell(Text(pickup['wasteType'] ?? "")),
                     DataCell(
                       Text(
-                        pickup['status'] ?? "",
+                        statusLabel,
                         style: TextStyle(
-                          color: pickup['status'] == "completed"
-                              ? Colors.green
-                              : pickup['status'] == "scheduled"
-                              ? Colors.orange
-                              : Colors.red,
+                          color: statusColor,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

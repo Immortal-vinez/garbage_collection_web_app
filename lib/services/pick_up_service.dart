@@ -16,6 +16,9 @@ class PickUpService {
     required int quantity,
     required double price,
     String? notes,
+    String? landmark,
+    double? latitude,
+    double? longitude,
   }) async {
     final user = LocalAuth.instance.currentUser;
 
@@ -33,7 +36,7 @@ class PickUpService {
     final activePickup = await LocalDatabase.instance
         .collection('pickups')
         .where('userId', isEqualTo: user.uid)
-        .where('status', isEqualTo: 'scheduled')
+        .where('status', whereIn: ['scheduled', 'in_progress'])
         .limit(1)
         .get();
 
@@ -48,6 +51,9 @@ class PickUpService {
       'date': Timestamp.fromDate(date),
       'timeFrame': timeFrame,
       'address': address,
+      'landmark': landmark ?? '',
+      'latitude': latitude,
+      'longitude': longitude,
       'wasteType': wasteType,
       'quantity': quantity,
       'price': price,
@@ -68,7 +74,7 @@ class PickUpService {
     return _firestore
         .collection('pickups')
         .where('userId', isEqualTo: user.uid)
-        .where('status', isEqualTo: 'scheduled')
+        .where('status', whereIn: ['scheduled', 'in_progress'])
         .limit(1)
         .snapshots()
         .map(
@@ -108,7 +114,16 @@ class PickUpService {
       final snapshot = await _firestore
           .collection('pickups')
           .where('userId', isEqualTo: user.uid)
-          .where('status', whereIn: ['completed', 'cancelled', 'scheduled'])
+          .where(
+            'status',
+            whereIn: [
+              'completed',
+              'cancelled',
+              'scheduled',
+              'in_progress',
+              'missed',
+            ],
+          )
           .orderBy('createdAt', descending: true)
           .get();
 
@@ -140,7 +155,16 @@ class PickUpService {
     return _firestore
         .collection('pickups')
         .where('userId', isEqualTo: user.uid)
-        .where('status', whereIn: ['completed', 'cancelled', 'scheduled'])
+        .where(
+          'status',
+          whereIn: [
+            'completed',
+            'cancelled',
+            'scheduled',
+            'in_progress',
+            'missed',
+          ],
+        )
         .orderBy('createdAt', descending: true)
         .snapshots()
         .map((snapshot) {

@@ -51,6 +51,13 @@ class AdminDashboardScreen extends StatelessWidget {
                 'Admin Dashboard',
                 style: GoogleFonts.nunito(fontWeight: FontWeight.w800),
               ),
+              actions: [
+                IconButton(
+                  tooltip: 'Log out',
+                  onPressed: () => _confirmAdminLogout(context),
+                  icon: const Icon(Icons.logout),
+                ),
+              ],
               bottom: const TabBar(
                 isScrollable: true,
                 labelColor: AppColors.primaryGreen,
@@ -86,5 +93,35 @@ class AdminDashboardScreen extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+Future<void> _confirmAdminLogout(BuildContext context) async {
+  final shouldLogout = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Log out?'),
+      content: const Text('Are you sure you want to log out of your account?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Log out'),
+        ),
+      ],
+    ),
+  );
+  if (shouldLogout != true || !context.mounted) return;
+
+  try {
+    await AccountService().logout();
+  } catch (error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Unable to log out: $error')));
   }
 }

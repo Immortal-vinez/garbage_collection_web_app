@@ -50,7 +50,9 @@ class AdminPickupsTab extends StatelessWidget {
                 ? 'ZMW ${amount.toStringAsFixed(2)}'
                 : 'Price unavailable';
             final title = '${data['wasteType'] ?? 'Waste'} pickup';
-            final dateText = date == null ? 'Date not set' : formatAdminDate(date);
+            final dateText = date == null
+                ? 'Date not set'
+                : formatAdminDate(date);
 
             return Card(
               margin: const EdgeInsets.symmetric(vertical: 6),
@@ -67,6 +69,10 @@ class AdminPickupsTab extends StatelessWidget {
                   AdminInfo(
                     label: 'Address',
                     value: '${data['address'] ?? 'Not set'}',
+                  ),
+                  AdminInfo(
+                    label: 'Landmark',
+                    value: '${data['landmark'] ?? 'Not provided'}',
                   ),
                   AdminInfo(
                     label: 'Quantity',
@@ -115,7 +121,13 @@ class AdminPickupsTab extends StatelessWidget {
     LocalDatabase firestore,
     String pickupId,
   ) async {
-    const statuses = ['scheduled', 'completed', 'cancelled'];
+    const statuses = [
+      'scheduled',
+      'in_progress',
+      'completed',
+      'missed',
+      'cancelled',
+    ];
     final selected = await showDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(

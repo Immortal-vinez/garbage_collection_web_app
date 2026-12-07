@@ -6,6 +6,7 @@ import 'package:garbage_collection_app/constants/app_colors.dart';
 import 'package:garbage_collection_app/services/schedule_service.dart';
 import 'package:garbage_collection_app/models/subscription_schedule_model.dart';
 import 'package:garbage_collection_app/screens/subscription/subscription_setup_screen.dart';
+import 'package:garbage_collection_app/screens/waste_reporting/my_issues_screen.dart';
 
 class ScheduledPickupsScreen extends StatelessWidget {
   const ScheduledPickupsScreen({super.key});
@@ -21,6 +22,18 @@ class ScheduledPickupsScreen extends StatelessWidget {
           'Scheduled Pickups',
           style: GoogleFonts.nunito(fontWeight: FontWeight.w800),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Issues',
+            icon: const Icon(Icons.warning_amber_outlined),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MyIssuesScreen()),
+              );
+            },
+          ),
+        ],
       ),
       body: StreamBuilder<SubscriptionSchedule?>(
         stream: ScheduleService().getUserSchedule(),

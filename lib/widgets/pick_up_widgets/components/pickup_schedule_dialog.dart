@@ -30,8 +30,11 @@ class _PickUpScheduleDialogState extends State<PickUpScheduleDialog> {
   String? notes;
   bool isLoading = false;
   bool isAddressLoading = true;
+  double? _sharedLatitude;
+  double? _sharedLongitude;
 
   final addressController = TextEditingController();
+  final landmarkController = TextEditingController();
   final quantityController = TextEditingController();
   final notesController = TextEditingController();
 
@@ -44,6 +47,7 @@ class _PickUpScheduleDialogState extends State<PickUpScheduleDialog> {
   @override
   void dispose() {
     addressController.dispose();
+    landmarkController.dispose();
     quantityController.dispose();
     notesController.dispose();
     super.dispose();
@@ -110,6 +114,8 @@ class _PickUpScheduleDialogState extends State<PickUpScheduleDialog> {
           accuracy: LocationAccuracy.high,
         ),
       );
+      _sharedLatitude = position.latitude;
+      _sharedLongitude = position.longitude;
       List<Placemark> placemarks = await placemarkFromCoordinates(
         position.latitude,
         position.longitude,
@@ -167,6 +173,9 @@ class _PickUpScheduleDialogState extends State<PickUpScheduleDialog> {
         quantity: quantity!,
         price: _calculatePrice(),
         notes: notes,
+        landmark: landmarkController.text.trim(),
+        latitude: _sharedLatitude,
+        longitude: _sharedLongitude,
       );
 
       if (mounted) {
@@ -467,6 +476,44 @@ class _PickUpScheduleDialogState extends State<PickUpScheduleDialog> {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      TextField(
+                        controller: landmarkController,
+                        decoration: InputDecoration(
+                          labelText: 'Landmark (optional)',
+                          prefixIcon: Icon(
+                            Icons.place_outlined,
+                            color: AppColors.orange,
+                            size: 22,
+                          ),
+                          filled: true,
+                          fillColor: Colors.grey[50],
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: Colors.grey[200]!),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: AppColors.orange,
+                              width: 2,
+                            ),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                        ),
+                        style: GoogleFonts.nunito(
+                          fontSize: 14,
+                          color: Colors.grey[800],
+                        ),
                       ),
                       const SizedBox(height: 12),
 

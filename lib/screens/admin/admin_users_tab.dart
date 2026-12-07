@@ -2,6 +2,7 @@ import 'package:garbage_collection_app/data/local_auth.dart';
 import 'package:garbage_collection_app/data/local_db.dart';
 import 'package:flutter/material.dart';
 import 'package:garbage_collection_app/screens/admin/admin_widgets.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AdminUsersTab extends StatefulWidget {
   final LocalDatabase firestore;
@@ -21,14 +22,28 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
-          child: TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              labelText: 'Search users by name, email, or phone',
-              border: OutlineInputBorder(),
-            ),
-            onChanged: (value) =>
-                setState(() => _search = value.trim().toLowerCase()),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: () => _inviteCollector(context),
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: const Text('Invite collector'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  labelText: 'Search users by name, email, or phone',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (value) =>
+                    setState(() => _search = value.trim().toLowerCase()),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -149,6 +164,101 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
         ),
       ],
     );
+  }
+
+  Future<void> _inviteCollector(BuildContext context) async {
+    final formKey = GlobalKey<FormState>();
+    final firstName = TextEditingController();
+    final lastName = TextEditingController();
+    final email = TextEditingController();
+
+    final details = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Invite a collector'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: firstName,
+                  decoration: const InputDecoration(labelText: 'First name'),
+                  validator: _requiredValue,
+                ),
+                TextFormField(
+                  controller: lastName,
+                  decoration: const InputDecoration(labelText: 'Last name'),
+                  validator: _requiredValue,
+                ),
+                TextFormField(
+                  controller: email,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                  keyboardType: TextInputType.emailAddress,
+                  validator: (value) {
+                    final normalized = value?.trim() ?? '';
+                    if (!RegExp(
+                      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                    ).hasMatch(normalized)) {
+                      return 'Enter a valid email address.';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              Navigator.pop(dialogContext, {
+                'fname': firstName.text.trim(),
+                'lname': lastName.text.trim(),
+                'email': email.text.trim(),
+              });
+            },
+            child: const Text('Send invitation'),
+          ),
+        ],
+      ),
+    );
+
+    firstName.dispose();
+    lastName.dispose();
+    email.dispose();
+    if (details == null) return;
+
+    try {
+      final response = await Supabase.instance.client.functions.invoke(
+        'invite-collector',
+        body: details,
+      );
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError('${response.data ?? 'Invitation failed.'}');
+      }
+      if (context.mounted) {
+        showAdminMessage(
+          context,
+          'Collector invitation sent to ${details['email']}.',
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        showAdminMessage(context, 'Could not invite collector: $error');
+      }
+    }
+  }
+
+  String? _requiredValue(String? value) {
+    if (value == null || value.trim().isEmpty) return 'This field is required.';
+    return null;
   }
 
   Future<void> _sendPasswordReset(BuildContext context, String? email) async {

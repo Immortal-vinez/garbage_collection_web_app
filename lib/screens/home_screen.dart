@@ -67,7 +67,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
       final docs = snapshot.docs;
       final scheduledPickup = docs
-          .where((doc) => (doc.data()['status'] ?? '') == 'scheduled')
+          .where(
+            (doc) => [
+              'scheduled',
+              'in_progress',
+            ].contains(doc.data()['status'] ?? ''),
+          )
           .toList();
 
       final completed = docs.where(

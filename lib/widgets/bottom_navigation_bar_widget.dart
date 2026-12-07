@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:garbage_collection_app/constants/app_colors.dart';
-import 'package:garbage_collection_app/screens/admin/admin_dashboard_screen.dart';
 import 'package:garbage_collection_app/screens/home_screen.dart';
 import 'package:garbage_collection_app/screens/navigation/profile_screen.dart';
 import 'package:garbage_collection_app/screens/navigation_views/recycle_screen.dart';
-import 'package:garbage_collection_app/screens/waste_reporting/my_issues_screen.dart';
 import 'package:garbage_collection_app/screens/subscription/scheduled_pickups_screen.dart';
 import 'package:garbage_collection_app/services/account_service.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -19,18 +17,13 @@ class BottomNavigationBarWidget extends StatefulWidget {
 
 class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
   int _selectedIndex = 0;
-  final Stream<bool> _adminAccessStream = AccountService().watchAdminAccess();
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<bool>(
-      stream: _adminAccessStream,
-      builder: (context, snapshot) =>
-          _buildNavigation(context, isAdmin: snapshot.data == true),
-    );
+    return _buildNavigation(context);
   }
 
-  Widget _buildNavigation(BuildContext context, {required bool isAdmin}) {
+  Widget _buildNavigation(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final destinations = <_NavigationDestination>[
       const _NavigationDestination(
@@ -57,19 +50,13 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
         icon: Icons.calendar_month_outlined,
         selectedIcon: Icons.calendar_month,
       ),
-      const _NavigationDestination(
-        screen: MyIssuesScreen(),
-        label: 'Issues',
-        icon: Icons.warning_outlined,
-        selectedIcon: Icons.warning,
+      _NavigationDestination(
+        screen: const SizedBox.shrink(),
+        label: 'Log out',
+        icon: Icons.logout_outlined,
+        selectedIcon: Icons.logout,
+        onSelected: _confirmLogout,
       ),
-      if (isAdmin)
-        const _NavigationDestination(
-          screen: AdminDashboardScreen(),
-          label: 'Admin',
-          icon: Icons.admin_panel_settings_outlined,
-          selectedIcon: Icons.admin_panel_settings,
-        ),
     ];
     final selectedIndex = _selectedIndex < destinations.length
         ? _selectedIndex
@@ -88,9 +75,8 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                 extended: constraints.maxWidth >= 1200,
                 backgroundColor: colors.surface,
                 selectedIndex: selectedIndex,
-                onDestinationSelected: (index) {
-                  setState(() => _selectedIndex = index);
-                },
+                onDestinationSelected: (index) =>
+                    _selectDestination(index, destinations),
                 selectedIconTheme: IconThemeData(color: AppColors.orange),
                 unselectedIconTheme: IconThemeData(color: Colors.grey[500]),
                 selectedLabelTextStyle: GoogleFonts.nunito(
@@ -123,7 +109,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
 
           return BottomNavigationBar(
             currentIndex: selectedIndex,
-            onTap: (index) => setState(() => _selectedIndex = index),
+            onTap: (index) => _selectDestination(index, destinations),
             type: BottomNavigationBarType.fixed,
             backgroundColor: colors.surface,
             selectedItemColor: AppColors.orange,
@@ -148,6 +134,51 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
       ),
     );
   }
+
+  void _selectDestination(
+    int index,
+    List<_NavigationDestination> destinations,
+  ) {
+    final onSelected = destinations[index].onSelected;
+    if (onSelected != null) {
+      onSelected();
+      return;
+    }
+    setState(() => _selectedIndex = index);
+  }
+
+  Future<void> _confirmLogout() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'Are you sure you want to log out of your account?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLogout != true || !mounted) return;
+
+    try {
+      await AccountService().logout();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Unable to log out: $error')));
+    }
+  }
 }
 
 class _NavigationDestination {
@@ -155,11 +186,13 @@ class _NavigationDestination {
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+  final VoidCallback? onSelected;
 
   const _NavigationDestination({
     required this.screen,
     required this.label,
     required this.icon,
     required this.selectedIcon,
+    this.onSelected,
   });
 }
