@@ -475,7 +475,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                       const SizedBox(height: 4),
                       Text(
-                        'Welcome to Cabbage Recycle Services',
+                        'Welcome to Gabbage Recycle Services',
                         style: GoogleFonts.nunito(
                           fontSize: 15,
                           color: colors.onSurfaceVariant,
@@ -539,7 +539,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Cabbage Recycle Services',
+                'Gabbage Recycle Services',
                 style: GoogleFonts.nunito(
                   color: AppColors.darkGreen,
                   fontWeight: FontWeight.w800,

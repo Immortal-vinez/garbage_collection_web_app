@@ -19,6 +19,7 @@ class SubscriptionService {
     'monthly': 'monthly',
   };
   static const _subscriptionDuration = '365 days';
+  static const _pickupGenerationDays = 90;
 
   Stream<QuerySnapshot<Map<String, dynamic>>> watchRequests() => _database
       .collection('subscription_requests')
@@ -191,7 +192,7 @@ class SubscriptionService {
         serviceAreaName: area['name'] as String? ?? 'Service area',
         timeFrame: timeFrame,
         startDate: now,
-        endDate: now.add(const Duration(days: 365)),
+        endDate: now.add(const Duration(days: _pickupGenerationDays)),
         dayOfWeek: dayOfWeek,
         dayOfMonth: dayOfMonth,
         autoGeneratePickups: true,
